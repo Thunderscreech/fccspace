@@ -31,8 +31,20 @@ the end.
    reopens. After a fix:
    - Copy the original file to `/root/precfg-backups/triage-YYYYMMDD/` before changing it.
    - Resolve the entry with `php errors.php resolve <id> "cause; what changed; not yet confirmed by a cron run"`.
-4. Commit each fix locally, one commit per problem. Author: Ben Hallert <ben@hallert.net>. End the message with:
-   `Co-Authored-By: Claude <noreply@anthropic.com>`. Do not push.
+4. Commit each fix locally, one commit per problem (see "Running commands" for the exact form). Do not push.
+
+## Running commands
+
+This run has no one to approve anything: a command that isn't on the allowed list is simply refused. So:
+
+- Run one command per Bash call. Don't join commands with `&&`, `;` or `|`, and don't use `cd`, brace
+  expansion (`{a,b}`) or `>` redirection into files, except the log redirection shown in step 3.
+- Back up with `mkdir -p /root/precfg-backups/triage-YYYYMMDD` and then a plain
+  `cp <file> /root/precfg-backups/triage-YYYYMMDD/`. Use no `cp` flags: Claude Code never auto-approves `cp -p`.
+- Paths must stay inside this folder and `/root/precfg-backups/`.
+- Commit with plain `git add <files>` and then `git commit -m "<subject>" -m "<body>" -m "Co-Authored-By: Claude <noreply@anthropic.com>"`.
+  The repo's git config already sets the author: don't pass `--author` or `-c`. Run every git command from this folder without `-C` (`git -C` is refused).
+- Don't write email addresses into files or commands. A privacy check refuses those calls.
 
 ## Rules
 

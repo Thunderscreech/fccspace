@@ -62,9 +62,9 @@ echo "$(date) starting: $OPEN ($CLAUDE)" >> "$LOG"
 	--allowedTools "Read" "Glob" "Grep" "WebFetch" "WebSearch" \
 		"Edit(/$DIR/**)" "Edit(/$BACKUPS/**)" \
 		"Bash(php:*)" "Bash(php7.4:*)" "Bash(curl:*)" "Bash(crontab -l)" "Bash(tail:*)" "Bash(head:*)" "Bash(grep:*)" \
-		"Bash(ls:*)" "Bash(wc:*)" "Bash(diff:*)" "Bash(date:*)" "Bash(mkdir -p $BACKUPS/:*)" "Bash(cp -p:*)" \
+		"Bash(ls:*)" "Bash(wc:*)" "Bash(diff:*)" "Bash(date:*)" "Bash(mkdir -p $BACKUPS/*)" "Bash(cp:*)" \
 		"Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" "Bash(git add:*)" "Bash(git commit:*)" \
 	--disallowedTools "${DENY[@]}" \
-	>> "$LOG" 2>&1
+	< /dev/null >> "$LOG" 2>&1
 STATUS=$?
 echo "$(date) finished, exit $STATUS" >> "$LOG"
