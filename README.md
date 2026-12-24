@@ -8,7 +8,7 @@ Bluesky, with alerts to Discord.
 | `fccspacewatch.php` | every 5 minutes | FCC Experimental Licensing System (ELS) grants for space-related applicants |
 | `itumonitor.php` | hourly | ITU "as received" notifications of space stations; renders a filing card (`render_itu_filing.php`) |
 | `nasa_procurement_monitor.php` | hourly | New pages on procurement.jsc.nasa.gov |
-| `fedregmonitor.php` | hourly, once added to cron | FCC rules, proposed rules and notices in the Federal Register with a space term in the title. `--dry-run [--days=N]` shows the posts without sending them |
+| `fedregmonitor.php` | hourly | FCC rules, proposed rules and notices in the Federal Register with a space term in the title. `--dry-run [--days=N]` shows the posts without sending them |
 
 The other monitors (`ELSmonitor.php`, `ibfmonitor.php`, `faalaunchlicensewatch.php`) are currently
 switched off in cron. `cron/crontab.txt` is a snapshot of the live schedule.
