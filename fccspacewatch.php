@@ -62,7 +62,22 @@ stream_context_set_default(array('http' => array('user_agent' => $fcc_user_agent
 
 echo "Checking FCC applications...\n";
 
-$output		= fcc_fetch($url, false);
+//2026-12-23: While the FCC's CDN is refusing us (repeated HTTP 403), ask for the feed hourly instead of
+//every 5 minutes. Any other answer goes straight back to the normal rate. State is in a small file.
+$block_file		= __DIR__.'/logs/feed_block.json';
+$block_threshold	= 12; //This many 403s in a row (an hour's worth) before slowing down
+$block_interval		= 3600; //Seconds between tries while blocked
+$feed_block		= read_feed_block($block_file);
+$feed_wait		= feed_block_wait($feed_block, time(), $block_threshold, $block_interval);
+if($feed_wait > 0)
+{
+	echo "FCC feed is refusing us (".$feed_block['count']." HTTP 403s in a row). Not asking again until about ".date('H:i', time() + $feed_wait).".\n";
+	$output		= array('code' => 0, 'body' => '');
+} else
+{
+	$output		= fcc_fetch($url, false);
+	$feed_block	= save_feed_block($block_file, $feed_block, $output['code'], time());
+}
 $http_code	= $output['code'];
 
 libxml_use_internal_errors(true);
@@ -80,7 +95,10 @@ else
 	}
 	$invalidurl = true;
 	$feeds	= false;
-	echo "ERROR: Could not load RSS feed (HTTP $http_code)\n";
+	if($feed_wait <= 0)
+	{
+		echo "ERROR: Could not load RSS feed (HTTP $http_code)\n";
+	}
 }
 
 //Update last run
@@ -89,7 +107,11 @@ $result		= mysqli_query($conn,$sqlstring);// or die "Error running query: $sqlst
 
 //2026-11-13: last_run updates even when the feed is down, which is how the Jan 2026 outage went
 //unnoticed. Count consecutive feed failures and alert after 30 minutes, then every 6 hours.
-track_feed_health($conn, $feeds !== false, $http_code);
+//Runs that skipped the feed aren't counted. While slowed to hourly, 6 tries is 6 hours.
+if($feed_wait <= 0)
+{
+	track_feed_health($conn, $feeds !== false, $http_code, $feed_block['count'] >= $block_threshold ? 6 : 72);
+}
 
 //Finish posting anything a previous run recorded but couldn't post (Mastodon down, render failed, crash...)
 $tweet_count	+= retry_pending_posts($conn, $max_attempts, $max_posts_per_run, $png_dir);
@@ -379,8 +401,36 @@ function record_skip($conn, $title, $reason, $permanent, $max_attempts)
 	}
 }
 
-//Count consecutive feed failures in the status table; log to errors.md after 6 (30 min) and every 72 (6 hours) after that.
-function track_feed_health($conn, $ok, $http_code)
+//How many HTTP 403s in a row the feed has given us, and when we last asked. A missing or bad file means none.
+function read_feed_block($file)
+{
+	$data	= is_readable($file) ? json_decode((string)file_get_contents($file), true) : null;
+	return array('count' => (int)($data['count'] ?? 0), 'last_try' => (int)($data['last_try'] ?? 0));
+}
+
+//Seconds to wait before asking for the feed again; 0 means ask now. The 2 minutes of slack keep
+//cron jitter from stretching the hour to 65 minutes.
+function feed_block_wait($block, $now, $threshold, $interval)
+{
+	if($block['count'] < $threshold || $block['last_try'] > $now)
+	{
+		return 0;
+	}
+	$wait	= $block['last_try'] + $interval - $now;
+	return $wait > 120 ? $wait : 0;
+}
+
+//Record the latest answer: a 403 adds to the count, anything else resets it.
+function save_feed_block($file, $block, $http_code, $now)
+{
+	$block	= array('count' => $http_code == 403 ? $block['count'] + 1 : 0, 'last_try' => $now);
+	file_put_contents($file, json_encode($block)."\n", LOCK_EX);
+	return $block;
+}
+
+//Count consecutive feed failures in the status table; log to errors.md after 6 (30 min) and every $repeat
+//after that (72 = 6 hours at the normal 5-minute rate).
+function track_feed_health($conn, $ok, $http_code, $repeat = 72)
 {
 	if($ok)
 	{
@@ -392,7 +442,7 @@ function track_feed_health($conn, $ok, $http_code)
 	$res	= mysqli_query($conn, "SELECT status_data FROM status WHERE status_item = 'feed_failures'");
 	$row	= $res ? $res->fetch_object() : null;
 	$fails	= $row ? (int)$row->status_data : 0;
-	if($fails == 6 || ($fails > 6 && ($fails - 6) % 72 == 0))
+	if($fails == 6 || ($fails > 6 && ($fails - 6) % $repeat == 0))
 	{
 		sc_log_error("FCCSpace: the FCC grants feed has failed $fails runs in a row (last HTTP $http_code). Nothing is being posted.", array('key' => 'fcc-feed'));
 	}
