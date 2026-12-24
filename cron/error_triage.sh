@@ -14,7 +14,7 @@
 # Files holding credentials: Claude may not read them (scripts still load them for it)
 SECRET_FILES=(config.ini bluesky.conf tootophp/tootophp.json)
 # Scripts that post to Mastodon/Bluesky/Discord when run: Claude may not run them
-POSTERS=(fccspacewatch.php itumonitor.php nasa_procurement_monitor.php ELSmonitor.php ibfmonitor.php faalaunchlicensewatch.php)
+POSTERS=(fccspacewatch.php itumonitor.php nasa_procurement_monitor.php fedregmonitor.php ELSmonitor.php ibfmonitor.php faalaunchlicensewatch.php)
 # Any other permission rules to deny, e.g. shell scripts that post
 EXTRA_DENY=("Bash(./toot.sh:*)" "Bash(bash toot.sh:*)" "Bash(sh toot.sh:*)" "Bash($DIR/toot.sh:*)")
 # ------------------------------------------------------------------------------------------------------------------

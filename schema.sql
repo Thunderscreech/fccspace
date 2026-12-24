@@ -71,6 +71,23 @@ CREATE TABLE `fcc_skipped` (
   PRIMARY KEY (`application_title`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `fedreg_documents`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `fedreg_documents` (
+  `fedreg_id` int(11) NOT NULL AUTO_INCREMENT,
+  `document_number` varchar(32) NOT NULL,
+  `document_type` varchar(32) NOT NULL,
+  `title` text NOT NULL,
+  `publication_date` date NOT NULL,
+  `post_text` text NOT NULL,
+  `mastodon_done` tinyint(1) NOT NULL DEFAULT 0,
+  `bluesky_done` tinyint(1) NOT NULL DEFAULT 0,
+  `post_attempts` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`fedreg_id`),
+  UNIQUE KEY `uniq_document` (`document_number`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `ibfs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;

@@ -9,7 +9,7 @@ the end.
 2. For each open entry, find the cause. Read the entry's log, the script, and `common.inc`:
    - The cron logs are in the project root (for example `fccspacewatch.log`, `itumonitor.log`,
      `nasa_procurement_monitor.log`). They are overwritten every run. `crontab -l` shows which log is whose.
-   - The scripts keep failure counters in the `status` table (`feed_failures`, `itu_failures`, `nasa_failures`).
+   - The scripts keep failure counters in the `status` table (`feed_failures`, `itu_failures`, `nasa_failures`, `fedreg_failures`).
    - Check the live source with curl where that helps.
 
    Then decide which case it is:
@@ -20,7 +20,7 @@ the end.
      anything outside this project, or anything you're not confident about. Leave it open and put it in the
      report.
 3. Every cron script here posts as part of its run, so you may not run them: `fccspacewatch.php`,
-   `itumonitor.php`, `nasa_procurement_monitor.php`, the other `*monitor*.php` and `*watch*.php` scripts, and
+   `itumonitor.php`, `nasa_procurement_monitor.php`, `fedregmonitor.php`, the other `*monitor*.php` and `*watch*.php` scripts, and
    `toot.sh`. To check a fix, do one or more of:
    - Run `php -l` on the changed file.
    - Fetch the source with curl.
